@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Nunito:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; display: grid; place-items: center; padding: 24px;
+         background: var(--bg, #35204f); color: #fff; text-align: center;
+         font-family: Nunito, sans-serif; overflow-x: hidden; }
+  body.christmas { --bg: #12493a; }
+  body.newyear   { --bg: #111d4a; }
+  body.monthsary { --bg: #8c2149; }
+  main { max-width: 560px; position: relative; z-index: 1; }
+  .icon { font-size: 72px; }
+  h1 { font: 600 clamp(2.2rem, 9vw, 4rem)/1.1 Fraunces, serif; margin: 16px 0; }
+  p { font-size: 1.2rem; line-height: 1.6; margin: 12px 0; }
+  .next { margin-top: 40px; padding-top: 20px; border-top: 1px solid #fff5; font-size: 1rem; }
+  .fall { position: fixed; top: -40px; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  
+  body:not(.christmas):not(.newyear):not(.monthsary) #message { font: 600 clamp(2.4rem, 11vw, 4.5rem)/1.15 Fraunces, serif; color: #ffd6e7; margin: 20px 0; }
+  #from { font: 600 clamp(2rem, 9vw, 3.4rem)/1.2 Fraunces, serif; margin: 24px 0 8px; }
+  #scene { display: flex; justify-content: center; gap: 12px; font-size: 48px; margin-top: 18px; }
+  #scene span { animation: bob 1.2s ease-in-out infinite; }
+  #scene span:nth-child(2n) { animation-delay: .3s; } #scene span:nth-child(3n) { animation-delay: .6s; }
+  @keyframes bob { 50% { transform: translateY(-14px); } }
+  #sleigh { position: fixed; top: 10%; left: 0; font-size: 56px; white-space: nowrap; pointer-events: none; animation: fly 12s linear infinite; z-index: 0; }
+  @keyframes fly { from { transform: translateX(-160px); } to { transform: translateX(110vw); } }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  #music { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 6; font: 600 .95rem Nunito, sans-serif; color: #fff; background: #0008; border: 1px solid #fff6; border-radius: 99px; padding: 10px 16px; cursor: pointer; backdrop-filter: blur(4px); }
+  #songs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: #1a0d08f2; backdrop-filter: blur(6px); border-radius: 18px 18px 0 0; padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); max-height: 80vh; overflow-y: auto; text-align: left; }
+  #songs[hidden] { display: none; }
+  #songs h2 { font: 600 1.3rem Fraunces, serif; margin: 0 0 10px; display: flex; justify-content: space-between; }
+  #songs h2 button { background: none; border: 0; color: #fff; font-size: 1.3rem; }
+  .song { display: block; width: 100%; text-align: left; font: 600 1rem Nunito, sans-serif; color: #fff; background: #fff2; border: 0; border-radius: 12px; padding: 12px 14px; margin: 8px 0; text-decoration: none; }
+  .song small { display: block; font-weight: 400; opacity: .75; }
+  .song.on { background: #f0a030; color: #2a1200; }
+  .song.vid { display: flex; gap: 12px; align-items: center; }
+  .song.vid img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; flex: none; background: #0006; }
+  #player .open { display: block; margin-top: 8px; color: #ffd6e7; font-size: .9rem; }
+  #player { margin-top: 10px; }
+  #player iframe { width: 100%; height: 215px; border: 0; border-radius: 12px; }
+  #play { margin-top: 28px; font: 600 1.1rem Nunito, sans-serif; color: #fff; background: #fff3; border: 1px solid #fff8; border-radius: 99px; padding: 12px 28px; cursor: pointer; }
+  #arcade { position: fixed; inset: 0; z-index: 5; background: #1a0d08; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); overflow-y: auto; }
+  #arcade[hidden], #sunctl[hidden] { display: none; }
+  .bar { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+  .bar button { font: 600 .9rem Nunito, sans-serif; color: #fff; background: #fff2; border: 0; border-radius: 10px; padding: 10px 8px; }
+  .bar .tab { flex: 1; } .bar .on { background: #f0a030; color: #2a1200; }
+  #hint, #score { font-size: 1rem; margin: 0; min-height: 1.4em; }
+  #cv { width: 100%; max-width: 420px; background: #2a1a2e; border-radius: 14px; touch-action: none; }
+  #sunctl { width: 100%; max-width: 420px; } #ang { font: 600 2rem Fraunces, serif; color: #f7c948; }
+  #sunctl input { width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .fall { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<button id="music" type="button">🎵 Music</button>
+<div id="songs" hidden></div>
+<main>
+  <div class="icon" id="icon"></div>
+  <h1 id="title"></h1>
+  <p id="message"></p>
+  <p id="from"></p>
+  <div id="scene" aria-hidden="true"></div>
+  <p class="next" id="next"></p>
+  <button id="play" type="button">🎮 Play</button>
+
+</main>
+<div id="arcade" hidden>
+  <div class="bar">
+    <button data-g="bow" class="tab on" type="button">🏹 Bow</button>
+    <button data-g="sun" class="tab" type="button">🌻 Sun</button>
+    <button data-g="tul" class="tab" type="button">🌷 Tulip</button>
+    <button data-g="heart" class="tab" type="button">💗 Heart</button>
+    <button id="close" type="button">✕</button>
+  </div>
+  <p id="hint"></p>
+  <canvas id="cv" width="400" height="460"></canvas>
+  <div id="score"></div>
+</div>
+
+<script>
+const C = {"her_name": "Haring Bunjing", "your_name": "Big One", "start_date": "", "christmas": "I hope your day is as warm and happy as you make me feel.", "new_year": "Another year with you is the best way to start. I love you.", "monthsary": "Thank you for another month of us. I love you so much.", "normal": "I always love you ❤️"};
+
+// Today's date in Philippine time. Add #2026-12-25 to the link to preview.
+function today() {
+  const test = (/^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? location.hash.slice(1) : null);
+  const text = test || new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const [y, m, d] = text.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function occasions(date) {
+  const m = date.getUTCMonth() + 1, d = date.getUTCDate();
+  const list = [];
+  if (m === 12 && d === 25) list.push({theme: "christmas", icon: "🎄", title: "Merry Christmas", message: C.christmas});
+  if (m === 1 && d === 1) list.push({theme: "newyear", icon: "🎆", title: "Happy New Year", message: C.new_year});
+  if (d === 3) {
+    let message = C.monthsary;
+    if (C.start_date) {
+      const [sy, sm] = C.start_date.split("-").map(Number);
+      const months = (date.getUTCFullYear() - sy) * 12 + (m - sm);
+      if (months > 0) message = "Month " + months + " together. " + message;
+    }
+    list.push({theme: "monthsary", icon: "💖", title: "Happy Monthsary", message});
+  }
+  return list;
+}
+
+
+// ===== Christmas and New Year scenes =====
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fx = document.getElementById("fx"), fg = fx.getContext("2d");
+let sparks = [], fxOn = false, fxTimer = 0;
+function sizeFx() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener("resize", sizeFx); sizeFx();
+function burst(x, y) {
+  const hue = Math.random() * 360, n = 70;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * 2 * i / n, s = 1.5 + Math.random() * 3.5;
+    sparks.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue: hue + Math.random() * 40});
+  }
+}
+function fxLoop() {
+  if (!fxOn) { fg.clearRect(0, 0, fx.width, fx.height); return; }
+  fg.globalCompositeOperation = "destination-out";
+  fg.fillStyle = "rgba(0,0,0,0.18)"; fg.fillRect(0, 0, fx.width, fx.height);
+  fg.globalCompositeOperation = "lighter";
+  sparks = sparks.filter(p => p.life > 0.02);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.vx *= 0.99; p.life *= 0.975;
+    fg.fillStyle = "hsla(" + p.hue + ",100%,65%," + p.life + ")";
+    fg.beginPath(); fg.arc(p.x, p.y, 2.2, 0, 7); fg.fill();
+  }
+  requestAnimationFrame(fxLoop);
+}
+function startFireworks() {
+  if (still || fxOn) return;
+  fxOn = true; fxLoop();
+  const launch = () => burst(fx.width * (0.15 + Math.random() * 0.7), fx.height * (0.1 + Math.random() * 0.45));
+  launch(); fxTimer = setInterval(launch, 700);
+}
+function stopFireworks() { fxOn = false; clearInterval(fxTimer); sparks = []; }
+addEventListener("pointerdown", e => { if (fxOn && e.target.id !== "play") burst(e.clientX, e.clientY); });
+
+function scene(theme) {
+  const box = document.getElementById("scene");
+  document.getElementById("sleigh")?.remove();
+  stopFireworks();
+  if (theme === "christmas") {
+    box.innerHTML = "<span>🎅</span><span>🧝</span><span>🎁</span><span>🧝‍♀️</span><span>🎄</span>";
+    if (!still) {
+      const s = document.createElement("div");
+      s.id = "sleigh"; s.textContent = "🦌🦌🛷🎅";
+      document.body.appendChild(s);
+    }
+  } else {
+    box.innerHTML = "";
+    if (theme === "newyear") startFireworks();
+  }
+}
+
+// ===== Music (a soft music-box tune made in the browser, nothing to download) =====
+(function () {
+  const SONG = "";   // optional: a file name such as "song.mp3" uploaded next to index.html
+  const btn = document.getElementById("music");
+  const BEAT = 0.62;
+  const CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+  const MELODY = [[76, 79, 81], [84, 81, 79], [81, 79, 77], [79, 77, 74],
+                  [79, 76, 72], [76, 79, 81], [84, 81, 77], [83, 79, 74]];
+  let ac, master, timer, next, bar, on = false, audio;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function note(m, t, dur, vol) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function playBar(i, t) {
+    const chord = CHORDS[i % 4], tune = MELODY[i];
+    [0, 1, 2, 1, 2, 1].forEach((k, n) => note(chord[k] + 12, t + n * BEAT / 2, 1.1, 0.07));
+    note(chord[0] - 12, t, 2.2, 0.09);
+    tune.forEach((m, n) => note(m, t + n * BEAT, 1.6, 0.11));
+  }
+  function schedule() {
+    while (next < ac.currentTime + 1.5) { playBar(bar % 8, next); next += 3 * BEAT; bar++; }
+  }
+  function start() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+    next = ac.currentTime + 0.1; bar = 0;
+    schedule(); timer = setInterval(schedule, 300);
+    on = true;
+  }
+  function stop() {
+    clearInterval(timer);
+    if (master) { master.disconnect(); master = null; }
+    if (ac) ac.suspend();
+    on = false;
+  }
+
+  // ---- Song list: she picks what to listen to ----
+  // To add a song, add {id: "..."} with the YouTube video id (the part after youtu.be/ or v=).
+  const SONGS = [
+    {id: "IpFX2vq8HKw", t: "blue", a: "yung kai"},
+    {id: "EMSAEKeloC8"},
+    {id: "P5ktQh3sWZk"},
+    {id: "9PmDcGTAA-4"},
+    {id: "4KXI9yYKex0"}
+  ];
+  const names = {};
+  let current = "";
+  const panel = document.getElementById("songs");
+
+  function fillNames() {   // look up each song's title so the list shows real names
+    SONGS.forEach(s => {
+      if (s.t || names[s.id] !== undefined) return;
+      names[s.id] = null;
+      fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + s.id))
+        .then(r => r.json())
+        .then(d => {
+          if (!d.title) return;
+          names[s.id] = d.title;
+          document.querySelectorAll('[data-id="' + s.id + '"] b').forEach(el => (el.textContent = d.title));
+        })
+        .catch(() => {});
+    });
+  }
+
+  function build() {
+    const keep = document.getElementById("player");
+    const kept = keep ? keep.innerHTML : "";
+    panel.innerHTML = "";
+    const head = document.createElement("h2");
+    const title = document.createElement("span"); title.textContent = "🎶 Pick a song";
+    const x = document.createElement("button"); x.textContent = "✕"; x.onclick = () => (panel.hidden = true);
+    head.append(title, x); panel.appendChild(head);
+
+    const box = document.createElement("button");
+    box.className = "song" + (on ? " on" : "");
+    box.innerHTML = "🎼 Music box<small>" + (on ? "Playing. Tap to stop" : "Soft tune made for you") + "</small>";
+    box.onclick = () => {
+      const pl = document.getElementById("player"); if (pl) pl.innerHTML = "";
+      current = ""; on ? stop() : start(); build();
+    };
+    panel.appendChild(box);
+
+    SONGS.forEach((s, i) => {
+      const el = document.createElement("button");
+      el.className = "song vid" + (current === s.id ? " on" : ""); el.dataset.id = s.id;
+      const img = document.createElement("img");
+      img.src = "https://i.ytimg.com/vi/" + s.id + "/mqdefault.jpg"; img.alt = ""; img.loading = "lazy";
+      const text = document.createElement("span");
+      const b = document.createElement("b"); b.textContent = s.t || names[s.id] || "Song " + (i + 1);
+      const sm = document.createElement("small"); sm.textContent = s.a || "";
+      text.append(b, sm); el.append(img, text);
+      el.onclick = () => {
+        if (on) stop();
+        current = s.id;
+        document.getElementById("player").innerHTML =
+          '<iframe src="https://www.youtube-nocookie.com/embed/' + s.id + '?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+          '<a class="open" href="https://www.youtube.com/watch?v=' + s.id + '" target="_blank" rel="noopener">Tap the video to play. Still not playing? Open on YouTube</a>';
+        build();
+        panel.scrollTop = panel.scrollHeight;
+      };
+      panel.appendChild(el);
+    });
+    const p = document.createElement("div"); p.id = "player"; p.innerHTML = kept;
+    panel.appendChild(p);
+    fillNames();
+  }
+  btn.addEventListener("click", () => { build(); panel.hidden = !panel.hidden; });
+})();
+
+let shown = "", timers = [];
+
+function render() {
+  const now = today();
+  if (now.toISOString() === shown) return;
+  shown = now.toISOString();
+
+  const event = occasions(now)[0];
+  const view = event || {theme: "", icon: "💌", title: "Hi, " + C.her_name, message: C.normal};
+  document.body.className = view.theme;
+  scene(view.theme);
+  document.getElementById("icon").textContent = view.icon;
+  document.getElementById("title").textContent = event ? view.title + ", " + C.her_name + "!" : view.title;
+  document.getElementById("message").textContent = view.message;
+  document.getElementById("from").textContent = "Love, " + C.your_name;
+
+  for (let days = 1; days <= 366; days++) {
+    const later = new Date(now.getTime() + days * 86400000);
+    const found = occasions(later)[0];
+    if (found) {
+      const when = later.toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "UTC"});
+      document.getElementById("next").textContent =
+        found.title.replace("Happy ", "").replace("Merry ", "") + " is in " + days +
+        (days === 1 ? " day" : " days") + " (" + when + ")";
+      break;
+    }
+  }
+
+  document.querySelectorAll(".fall").forEach(e => e.remove());
+  const symbol = {christmas: "❄️", newyear: "✨", monthsary: "❤️"}[view.theme];
+  if (symbol) {
+    for (let i = 0; i < 25; i++) {
+      const s = document.createElement("span");
+      s.className = "fall";
+      s.textContent = symbol;
+      s.style.left = Math.random() * 95 + "vw";
+      s.style.animationDuration = 6 + Math.random() * 8 + "s";
+      s.style.animationDelay = -Math.random() * 10 + "s";
+      document.body.appendChild(s);
+    }
+  }
+}
+
+render();
+addEventListener("hashchange", render);
+setInterval(render, 60000);  // changes by itself after midnight
+
+// ===== Games =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), g = cv.getContext("2d"), W = 400, H = 460;
+  let mode = "sun", raf = 0, tapAim = null;
+
+  // --- Bow game ---
+  const bow = {x: 50, y: 230}, tgt = {x: 350, y: 230, v: 1.4};
+  let arrow = null, score = 0, msg = "", msgT = 0, aim = 0;
+  function pointer(e) {
+    const r = cv.getBoundingClientRect();
+    return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  }
+  function setAim(e) {
+    const p = pointer(e);
+    aim = Math.max(-1, Math.min(1, Math.atan2(p.y - bow.y, Math.max(p.x - bow.x, 20))));
+  }
+  cv.addEventListener("pointerdown", e => { if (mode === "heart") { heartTap(); return; } if (mode !== "bow") return; cv.setPointerCapture(e.pointerId); tapAim = true; setAim(e); });
+  cv.addEventListener("pointermove", e => { if (mode === "bow" && tapAim) setAim(e); });
+  cv.addEventListener("pointerup", e => {
+    if (mode !== "bow" || !tapAim) return;
+    tapAim = null;
+    if (!arrow) arrow = {x: bow.x, y: bow.y, vx: Math.cos(aim) * 13, vy: Math.sin(aim) * 13};
+  });
+  function stepBow() {
+    g.clearRect(0, 0, W, H);
+    tgt.y += tgt.v; if (tgt.y > 400 || tgt.y < 60) tgt.v *= -1;
+    // aim guide
+    g.strokeStyle = "#fff4"; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(bow.x, bow.y);
+    g.lineTo(bow.x + Math.cos(aim) * 260, bow.y + Math.sin(aim) * 260); g.stroke(); g.setLineDash([]);
+    // bow
+    g.save(); g.translate(bow.x, bow.y); g.rotate(aim);
+    g.strokeStyle = "#9ad66b"; g.lineWidth = 4; g.beginPath(); g.arc(-10, 0, 40, -1.1, 1.1); g.stroke();
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(-10 + 40 * Math.cos(-1.1), 40 * Math.sin(-1.1)); g.lineTo(-10 + 40 * Math.cos(1.1), 40 * Math.sin(1.1)); g.stroke();
+    g.restore();
+    // target
+    [28, 20, 12, 5].forEach((r, i) => { g.fillStyle = i % 2 ? "#fff" : "#e0452f"; g.beginPath(); g.arc(tgt.x, tgt.y, r, 0, 7); g.fill(); });
+    // arrow
+    if (arrow) {
+      arrow.x += arrow.vx; arrow.vy += 0.1; arrow.y += arrow.vy;
+      const a = Math.atan2(arrow.vy, arrow.vx);
+      g.strokeStyle = "#f7c948"; g.lineWidth = 3; g.beginPath();
+      g.moveTo(arrow.x - Math.cos(a) * 30, arrow.y - Math.sin(a) * 30); g.lineTo(arrow.x, arrow.y); g.stroke();
+      if (Math.hypot(arrow.x - tgt.x, arrow.y - tgt.y) < 28) { score++; msg = "Bullseye! 💘"; msgT = 60; arrow = null; $("score").textContent = "Hits: " + score; }
+      else if (arrow.x > W + 40 || arrow.y > H + 40 || arrow.y < -40) { arrow = null; msg = "Missed, try again"; msgT = 40; }
+    }
+    if (msgT > 0) { msgT--; g.fillStyle = "#fff"; g.font = "600 24px Nunito, sans-serif"; g.textAlign = "center"; g.fillText(msg, W / 2, 40); }
+  }
+
+  // --- Sunflower ---
+  const SEEDS = 1200; let t = 0, angle = 137.5;
+  const ease = x => 1 - Math.pow(1 - Math.min(1, x), 3);
+  function stepSun() {
+    g.clearRect(0, 0, W, H);
+    t += 1 / 60; if (t > 8) t = 0; const grow = ease(t / 4), a = angle * Math.PI / 180, s = 190 / Math.sqrt(SEEDS);
+    for (let i = 0; i < SEEDS; i++) {
+      const f = i / SEEDS, r = s * Math.sqrt(i) * grow, size = (1 + 1.8 * f) * Math.max(grow, .3);
+      g.fillStyle = "rgb(" + (170 + 85 * f | 0) + "," + (70 + 130 * f | 0) + ",20)";
+      g.beginPath(); g.arc(W / 2 + r * Math.cos(i * a), H / 2 + r * Math.sin(i * a), size, 0, 7); g.fill();
+    }
+  }
+
+
+  // --- Tulips: start blooming right away, then repeat with no pause ---
+  const TUL = [
+    {x: 70, h: 250, c: "#ff5c8a"}, {x: 150, h: 310, c: "#ffb703"}, {x: 230, h: 280, c: "#e63946"},
+    {x: 310, h: 330, c: "#c77dff"}, {x: 110, h: 190, c: "#ff8fab"}, {x: 280, h: 200, c: "#ff6b35"}
+  ];
+  function petal(rot, c, b) {
+    g.save(); g.rotate(rot * b); g.fillStyle = c; g.beginPath();
+    g.ellipse(0, -24, 12, 26, 0, 0, 7); g.fill(); g.restore();
+  }
+  function stepTul() {
+    g.clearRect(0, 0, W, H);
+    t += 1 / 60; if (t > 5) t = 0;           // 1s grow, 1.2s bloom, hold, repeat
+    const base = H - 30;
+    TUL.forEach((p, i) => {
+      const lt = Math.max(0, t - i * 0.08);
+      const grow = ease(lt / 1), b = ease((lt - 0.7) / 1.2), top = base - p.h * grow;
+      g.strokeStyle = "#4caf50"; g.lineWidth = 5; g.lineCap = "round";
+      g.beginPath(); g.moveTo(p.x, base); g.lineTo(p.x, top); g.stroke();
+      g.fillStyle = "#43a047";                    // leaves
+      [-1, 1].forEach(d => {
+        g.beginPath(); g.moveTo(p.x, base);
+        g.quadraticCurveTo(p.x + d * 40, base - p.h * 0.35 * grow, p.x + d * 10, base - p.h * 0.6 * grow);
+        g.quadraticCurveTo(p.x + d * 14, base - p.h * 0.25 * grow, p.x, base); g.fill();
+      });
+      g.save(); g.translate(p.x, top); g.scale(0.5 + 0.5 * grow, 0.5 + 0.5 * grow);
+      petal(-0.55, p.c, b); petal(0.55, p.c, b);
+      g.globalAlpha = 0.85; petal(0, p.c, 1); g.globalAlpha = 1;
+      g.restore();
+    });
+  }
+
+  // --- Flappy heart: tap to flap. When it hits something the heart cracks in two. ---
+  const PW = 56, GAP = 180, HX = 110;
+  const ZIG = [[0, -30], [6, -15], [-5, -3], [6, 10], [-3, 20], [0, 32]];
+  let HS = {}, best = 0;
+  try { best = +localStorage.getItem("heartbest") || 0; } catch (e) {}
+  function resetHeart() { HS = {s: "ready", y: H / 2, vy: 0, pipes: [], f: 0, score: 0, dead: 0}; }
+  resetHeart();
+  function heartTap() {
+    if (HS.s === "ready") { HS.s = "play"; HS.vy = -5; }
+    else if (HS.s === "play") HS.vy = -5;
+    else if (HS.s === "dead" && HS.dead > 45) resetHeart();
+  }
+  function heartPath(x, y, s) {
+    g.beginPath(); g.moveTo(x, y + s * 0.9);
+    g.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.9, y - s * 1.3, x, y - s * 0.45);
+    g.bezierCurveTo(x + s * 0.9, y - s * 1.3, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
+    g.closePath();
+  }
+  function paintHeart(x, y) {
+    heartPath(x, y, 19); g.fillStyle = "#ff3d6e"; g.fill();
+    g.fillStyle = "#ffffff66"; g.beginPath(); g.ellipse(x - 9, y - 9, 5, 3, -0.6, 0, 7); g.fill();
+  }
+  function die() {
+    HS.s = "dead"; HS.dead = 0;
+    if (HS.score > best) { best = HS.score; try { localStorage.setItem("heartbest", best); } catch (e) {} }
+  }
+  function half(side, dt) {            // one half of the cracked heart, falling away
+    const off = dt * 1.3 * side, fall = 0.5 * 0.32 * dt * dt, rot = dt * 0.025 * side;
+    g.save();
+    g.translate(HX + off, HS.y + fall); g.rotate(rot); g.translate(-HX, -HS.y);
+    g.beginPath(); g.moveTo(HX + side * 80, HS.y - 80);
+    ZIG.forEach(p => g.lineTo(HX + p[0], HS.y + p[1]));
+    g.lineTo(HX + side * 80, HS.y + 80); g.closePath(); g.clip();
+    paintHeart(HX, HS.y);
+    g.restore();
+  }
+  function stepHeart() {
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#3a1c4a"); sky.addColorStop(1, "#7a2a55");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (HS.s === "play") {
+      HS.f++; HS.vy = Math.min(HS.vy + 0.24, 5.5); HS.y += HS.vy;
+      if (HS.f % 115 === 1) HS.pipes.push({x: W + 10, gy: 120 + Math.random() * (H - 240), passed: false});
+      HS.pipes.forEach(p => (p.x -= 2));
+      HS.pipes = HS.pipes.filter(p => p.x > -PW - 10);
+      for (const p of HS.pipes) {
+        if (!p.passed && p.x + PW < HX) { p.passed = true; HS.score++; }
+        if (HX + 12 > p.x && HX - 12 < p.x + PW && (HS.y - 11 < p.gy - GAP / 2 || HS.y + 11 > p.gy + GAP / 2)) { die(); break; }
+      }
+      if (HS.s === "play" && (HS.y > H - 10 || HS.y < 10)) die();
+    } else if (HS.s === "ready") HS.y = H / 2 + Math.sin(performance.now() / 300) * 8;
+
+    HS.pipes.forEach(p => {            // pink pillars
+      g.fillStyle = "#ffb3c8";
+      g.fillRect(p.x, 0, PW, p.gy - GAP / 2); g.fillRect(p.x, p.gy + GAP / 2, PW, H);
+      g.fillStyle = "#ff8fab";
+      g.fillRect(p.x - 4, p.gy - GAP / 2 - 18, PW + 8, 18); g.fillRect(p.x - 4, p.gy + GAP / 2, PW + 8, 18);
+    });
+
+    if (HS.s === "dead") {
+      HS.dead++;
+      if (HS.dead < 14) {              // the crack appears first
+        paintHeart(HX, HS.y);
+        g.strokeStyle = "#2a0a1a"; g.lineWidth = 2.5; g.beginPath();
+        ZIG.forEach((p, i) => g[i ? "lineTo" : "moveTo"](HX + p[0], HS.y + p[1])); g.stroke();
+      } else { half(-1, HS.dead - 14); half(1, HS.dead - 14); }
+    } else {
+      g.save(); g.translate(HX, HS.y); g.rotate(Math.max(-0.5, Math.min(0.7, HS.vy * 0.07))); g.translate(-HX, -HS.y);
+      paintHeart(HX, HS.y); g.restore();
+    }
+
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "700 40px Fraunces, serif"; g.fillText(HS.score, W / 2, 56);
+    g.font = "600 15px Nunito, sans-serif"; g.fillStyle = "#ffffffbb"; g.fillText("Best: " + best, W / 2, 80);
+    if (HS.s === "ready") { g.font = "600 22px Nunito, sans-serif"; g.fillStyle = "#fff"; g.fillText("Tap to fly 💗", W / 2, H - 70); }
+    if (HS.s === "dead" && HS.dead > 25) {
+      g.fillStyle = "#fff"; g.font = "600 28px Fraunces, serif"; g.fillText("Your heart broke 💔", W / 2, H / 2 - 70);
+      if (HS.dead > 45) { g.font = "600 18px Nunito, sans-serif"; g.fillText("Tap to try again", W / 2, H / 2 - 38); }
+    }
+  }
+
+  function loop() { ({bow: stepBow, sun: stepSun, tul: stepTul, heart: stepHeart})[mode](); raf = requestAnimationFrame(loop); }
+  function setMode(m) {
+    mode = m; t = 0; if (m === "heart") resetHeart();
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.g === m));
+        $("score").hidden = m !== "bow";
+    $("hint").textContent = m === "bow" ? "Touch and drag to aim, lift to shoot." : m === "heart" ? "Tap to flap. Don’t let your heart break 💔" : m === "tul" ? "🌷 For you" : "🌻 For you";
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setMode(b.dataset.g)));
+  $("play").addEventListener("click", () => { $("arcade").hidden = false; setMode("sun"); cancelAnimationFrame(raf); loop(); });
+  $("close").addEventListener("click", () => { $("arcade").hidden = true; cancelAnimationFrame(raf); });
+})();
+</script>
+</body>
+</html>
