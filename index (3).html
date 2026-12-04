@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Nunito:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; display: grid; place-items: center; padding: 24px;
+         background: var(--bg, #35204f); color: #fff; text-align: center;
+         font-family: Nunito, sans-serif; overflow-x: hidden; }
+  body.christmas { --bg: #12493a; }
+  body.newyear   { --bg: #111d4a; }
+  body.monthsary { --bg: #8c2149; }
+  main { max-width: 560px; position: relative; z-index: 1; }
+  .icon { font-size: 72px; }
+  h1 { font: 600 clamp(2.2rem, 9vw, 4rem)/1.1 Fraunces, serif; margin: 16px 0; }
+  p { font-size: 1.2rem; line-height: 1.6; margin: 12px 0; }
+  .next { margin-top: 40px; padding-top: 20px; border-top: 1px solid #fff5; font-size: 1rem; }
+  .fall { position: fixed; top: -40px; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  
+  body:not(.christmas):not(.newyear):not(.monthsary) #message { font: 600 clamp(2.4rem, 11vw, 4.5rem)/1.15 Fraunces, serif; color: #ffd6e7; margin: 20px 0; }
+  #from { font: 600 clamp(2rem, 9vw, 3.4rem)/1.2 Fraunces, serif; margin: 24px 0 8px; }
+  #scene { display: flex; justify-content: center; gap: 12px; font-size: 48px; margin-top: 18px; }
+  #scene span { animation: bob 1.2s ease-in-out infinite; }
+  #scene span:nth-child(2n) { animation-delay: .3s; } #scene span:nth-child(3n) { animation-delay: .6s; }
+  @keyframes bob { 50% { transform: translateY(-14px); } }
+  #sleigh { position: fixed; top: 10%; left: 0; font-size: 56px; white-space: nowrap; pointer-events: none; animation: fly 12s linear infinite; z-index: 0; }
+  @keyframes fly { from { transform: translateX(-160px); } to { transform: translateX(110vw); } }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  #music { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 6; font: 600 .95rem Nunito, sans-serif; color: #fff; background: #0008; border: 1px solid #fff6; border-radius: 99px; padding: 10px 16px; cursor: pointer; backdrop-filter: blur(4px); }
+  #songs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: #1a0d08f2; backdrop-filter: blur(6px); border-radius: 18px 18px 0 0; padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); max-height: 80vh; overflow-y: auto; text-align: left; }
+  #songs[hidden] { display: none; }
+  #songs h2 { font: 600 1.3rem Fraunces, serif; margin: 0 0 10px; display: flex; justify-content: space-between; }
+  #songs h2 button { background: none; border: 0; color: #fff; font-size: 1.3rem; }
+  .song { display: block; width: 100%; text-align: left; font: 600 1rem Nunito, sans-serif; color: #fff; background: #fff2; border: 0; border-radius: 12px; padding: 12px 14px; margin: 8px 0; text-decoration: none; }
+  .song small { display: block; font-weight: 400; opacity: .75; }
+  .song.on { background: #f0a030; color: #2a1200; }
+  .song.vid { display: flex; gap: 12px; align-items: center; }
+  .song.vid img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; flex: none; background: #0006; }
+  #player .open { display: block; margin-top: 8px; color: #ffd6e7; font-size: .9rem; }
+  #player { margin-top: 10px; }
+  #player iframe { width: 100%; height: 215px; border: 0; border-radius: 12px; }
+  #songs h3 { font: 600 1rem Nunito, sans-serif; opacity: .8; margin: 16px 0 4px; }
+  .sform { display: flex; gap: 8px; margin-bottom: 8px; }
+  .sform input { flex: 1; min-width: 0; font: 1rem Nunito, sans-serif; color: #fff; background: #fff1; border: 1px solid #fff4; border-radius: 12px; padding: 12px; }
+  .sform button { font: 600 1rem Nunito, sans-serif; color: #2a1200; background: #f0a030; border: 0; border-radius: 12px; padding: 0 16px; }
+  .np { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; font-size: .95rem; color: #ffd6e7; }
+  .np button { font: 600 .9rem Nunito, sans-serif; color: #fff; background: #fff2; border: 0; border-radius: 10px; padding: 8px 12px; }
+  .status { font-size: .9rem; opacity: .85; margin: 8px 0; } .status a { color: #ffd6e7; }
+  .rrow { display: flex; align-items: center; gap: 8px; } .rrow .song { flex: 1; min-width: 0; }
+  .plus { font: 700 1.2rem Nunito, sans-serif; color: #2a1200; background: #f0a030; border: 0; border-radius: 10px; width: 40px; height: 40px; flex: none; }
+  .plus.on { background: #fff3; color: #fff; }
+  .rrow .full { font-size: .8rem; color: #ffd6e7; white-space: nowrap; }
+  #play { margin-top: 28px; font: 600 1.1rem Nunito, sans-serif; color: #fff; background: #fff3; border: 1px solid #fff8; border-radius: 99px; padding: 12px 28px; cursor: pointer; }
+  #arcade { position: fixed; inset: 0; z-index: 5; background: #1a0d08; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); overflow-y: auto; }
+  #arcade[hidden], #sunctl[hidden] { display: none; }
+  .bar { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+  .bar button { font: 600 1.15rem Nunito, sans-serif; color: #fff; background: #fff2; border: 0; border-radius: 10px; padding: 10px 8px; }
+  .bar .tab { flex: 1; } .bar .on { background: #f0a030; color: #2a1200; }
+  #hint, #score { font-size: 1rem; margin: 0; min-height: 1.4em; }
+  #cv { width: 100%; max-width: 420px; background: #2a1a2e; border-radius: 14px; touch-action: none; }
+  #sunctl { width: 100%; max-width: 420px; } #ang { font: 600 2rem Fraunces, serif; color: #f7c948; }
+  #sunctl input { width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .fall { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<button id="music" type="button">🎵 Music</button>
+<div id="songs" hidden></div>
+<main>
+  <div class="icon" id="icon"></div>
+  <h1 id="title"></h1>
+  <p id="message"></p>
+  <p id="from"></p>
+  <div id="scene" aria-hidden="true"></div>
+  <p class="next" id="next"></p>
+  <button id="play" type="button">🎮 Play</button>
+
+</main>
+<div id="arcade" hidden>
+  <div class="bar">
+    <button data-g="bow" class="tab on" type="button" aria-label="Bow game">🏹</button>
+    <button data-g="sun" class="tab" type="button" aria-label="Sunflower">🌻</button>
+    <button data-g="tul" class="tab" type="button" aria-label="Tulips">🌷</button>
+    <button data-g="heart" class="tab" type="button" aria-label="Flappy heart">💗</button>
+    <button data-g="space" class="tab" type="button" aria-label="Dog vs Cats">🐶</button>
+    <button id="close" type="button">✕</button>
+  </div>
+  <p id="hint"></p>
+  <canvas id="cv" width="400" height="460"></canvas>
+  <div id="score"></div>
+</div>
+
+<script>
+const C = {"her_name": "Haring Bunjing", "your_name": "Big One", "start_date": "", "christmas": "I hope your day is as warm and happy as you make me feel.", "new_year": "Another year with you is the best way to start. I love you.", "monthsary": "Thank you for another month of us. I love you so much.", "normal": "I always love you ❤️"};
+
+// Today's date in Philippine time. Add #2026-12-25 to the link to preview.
+function today() {
+  const test = (/^#\d{4}-\d{2}-\d{2}$/.test(location.hash) ? location.hash.slice(1) : null);
+  const text = test || new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const [y, m, d] = text.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function occasions(date) {
+  const m = date.getUTCMonth() + 1, d = date.getUTCDate();
+  const list = [];
+  if (m === 12 && d === 25) list.push({theme: "christmas", icon: "🎄", title: "Merry Christmas", message: C.christmas});
+  if (m === 1 && d === 1) list.push({theme: "newyear", icon: "🎆", title: "Happy New Year", message: C.new_year});
+  if (d === 3) {
+    let message = C.monthsary;
+    if (C.start_date) {
+      const [sy, sm] = C.start_date.split("-").map(Number);
+      const months = (date.getUTCFullYear() - sy) * 12 + (m - sm);
+      if (months > 0) message = "Month " + months + " together. " + message;
+    }
+    list.push({theme: "monthsary", icon: "💖", title: "Happy Monthsary", message});
+  }
+  return list;
+}
+
+
+// ===== Christmas and New Year scenes =====
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fx = document.getElementById("fx"), fg = fx.getContext("2d");
+let sparks = [], fxOn = false, fxTimer = 0;
+function sizeFx() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener("resize", sizeFx); sizeFx();
+function burst(x, y) {
+  const hue = Math.random() * 360, n = 70;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * 2 * i / n, s = 1.5 + Math.random() * 3.5;
+    sparks.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue: hue + Math.random() * 40});
+  }
+}
+function fxLoop() {
+  if (!fxOn) { fg.clearRect(0, 0, fx.width, fx.height); return; }
+  fg.globalCompositeOperation = "destination-out";
+  fg.fillStyle = "rgba(0,0,0,0.18)"; fg.fillRect(0, 0, fx.width, fx.height);
+  fg.globalCompositeOperation = "lighter";
+  sparks = sparks.filter(p => p.life > 0.02);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.vx *= 0.99; p.life *= 0.975;
+    fg.fillStyle = "hsla(" + p.hue + ",100%,65%," + p.life + ")";
+    fg.beginPath(); fg.arc(p.x, p.y, 2.2, 0, 7); fg.fill();
+  }
+  requestAnimationFrame(fxLoop);
+}
+function startFireworks() {
+  if (still || fxOn) return;
+  fxOn = true; fxLoop();
+  const launch = () => burst(fx.width * (0.15 + Math.random() * 0.7), fx.height * (0.1 + Math.random() * 0.45));
+  launch(); fxTimer = setInterval(launch, 700);
+}
+function stopFireworks() { fxOn = false; clearInterval(fxTimer); sparks = []; }
+addEventListener("pointerdown", e => { if (fxOn && e.target.id !== "play") burst(e.clientX, e.clientY); });
+
+function scene(theme) {
+  const box = document.getElementById("scene");
+  document.getElementById("sleigh")?.remove();
+  stopFireworks();
+  if (theme === "christmas") {
+    box.innerHTML = "<span>🎅</span><span>🧝</span><span>🎁</span><span>🧝‍♀️</span><span>🎄</span>";
+    if (!still) {
+      const s = document.createElement("div");
+      s.id = "sleigh"; s.textContent = "🦌🦌🛷🎅";
+      document.body.appendChild(s);
+    }
+  } else {
+    box.innerHTML = "";
+    if (theme === "newyear") startFireworks();
+  }
+}
+
+// ===== Music (a soft music-box tune made in the browser, nothing to download) =====
+(function () {
+  const SONG = "";   // optional: a file name such as "song.mp3" uploaded next to index.html
+  const btn = document.getElementById("music");
+  const BEAT = 0.62;
+  const CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+  const MELODY = [[76, 79, 81], [84, 81, 79], [81, 79, 77], [79, 77, 74],
+                  [79, 76, 72], [76, 79, 81], [84, 81, 77], [83, 79, 74]];
+  let ac, master, timer, next, bar, on = false, audio;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function note(m, t, dur, vol) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function playBar(i, t) {
+    const chord = CHORDS[i % 4], tune = MELODY[i];
+    [0, 1, 2, 1, 2, 1].forEach((k, n) => note(chord[k] + 12, t + n * BEAT / 2, 1.1, 0.07));
+    note(chord[0] - 12, t, 2.2, 0.09);
+    tune.forEach((m, n) => note(m, t + n * BEAT, 1.6, 0.11));
+  }
+  function schedule() {
+    while (next < ac.currentTime + 1.5) { playBar(bar % 8, next); next += 3 * BEAT; bar++; }
+  }
+  function start() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+    next = ac.currentTime + 0.1; bar = 0;
+    schedule(); timer = setInterval(schedule, 300);
+    on = true;
+  }
+  function stop() {
+    clearInterval(timer);
+    if (master) { master.disconnect(); master = null; }
+    if (ac) ac.suspend();
+    on = false;
+  }
+
+  // ---- Song list + search: she can look up a song and play it ----
+  // To add a favourite, add {id: "..."} with its YouTube video id (the part after youtu.be/ or v=).
+  const SONGS = [
+    {id: "IpFX2vq8HKw", t: "blue", a: "yung kai"},
+    {id: "EMSAEKeloC8"},
+    {id: "P5ktQh3sWZk"},
+    {id: "9PmDcGTAA-4"},
+    {id: "4KXI9yYKex0"}
+  ];
+  const names = {};
+  const panel = document.getElementById("songs");
+  let current = "", kind = "", npText = "", playerHTML = "", preview = null, q = "", status = "", results = [];
+  let playlist = [];
+  try { playlist = JSON.parse(localStorage.getItem("playlist") || "[]"); } catch (e) {}
+  const savePL = () => { try { localStorage.setItem("playlist", JSON.stringify(playlist)); } catch (e) {} };
+  const inPL = (k, id) => playlist.some(x => x.k === k && (k === "y" ? x.id === id : x.trackId === id));
+  function addPL(item) { playlist.push(item); savePL(); }
+  function removePL(i) { playlist.splice(i, 1); savePL(); }
+
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const ytSearch = (a, t) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(a + " " + t + " official");
+
+  function stopAll() {
+    if (on) stop();
+    if (preview) { preview.pause(); preview = null; }
+    current = ""; kind = ""; npText = ""; playerHTML = "";
+  }
+  function playVideo(id, label) {
+    stopAll(); current = id; kind = "yt"; npText = label || "Now playing";
+    playerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+      '<a class="open" href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Tap the video to play. Still not playing? Open on YouTube</a>';
+    build();
+  }
+  function playPreview(r) {
+    stopAll(); current = "p" + r.trackId; kind = "pv"; npText = r.trackName + " · " + r.artistName + " (30 sec preview)";
+    preview = new Audio(r.previewUrl);
+    preview.onended = () => { preview = null; current = ""; kind = ""; npText = ""; build(); };
+    preview.play().catch(() => { npText = "Tap the song again to play"; });
+    build();
+  }
+
+  function search(term) {
+    q = term.trim(); if (!q) return;
+    const yt = q.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/);
+    if (yt) { playVideo(yt[1], "Your YouTube link"); return; }     // pasted link = full song
+    status = "Searching…"; results = []; build();
+    const cb = "itcb" + Date.now(), s = document.createElement("script");
+    let tm;
+    const done = () => { clearTimeout(tm); delete window[cb]; s.remove(); };
+    tm = setTimeout(() => { done(); status = "That took too long. Please try again."; build(); }, 8000);
+    window[cb] = d => {
+      done(); results = ((d && d.results) || []).filter(x => x.previewUrl);
+      status = results.length ? "" : "No songs found. Try another name."; build();
+    };
+    s.onerror = () => { done(); status = "Couldn’t search. Check your internet."; build(); };
+    s.src = "https://itunes.apple.com/search?media=music&entity=song&limit=12&term=" + encodeURIComponent(q) + "&callback=" + cb;
+    document.head.appendChild(s);
+  }
+
+  function fillNames() {   // look up each saved song's title so the list shows real names
+    SONGS.forEach(s => {
+      if (s.t || names[s.id] !== undefined) return;
+      names[s.id] = null;
+      fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + s.id))
+        .then(r => r.json())
+        .then(d => {
+          if (!d.title) return;
+          names[s.id] = d.title;
+          document.querySelectorAll('[data-id="' + s.id + '"] b').forEach(el => (el.textContent = d.title));
+        })
+        .catch(() => {});
+    });
+  }
+
+  function build() {
+    panel.innerHTML = "";
+    const head = mk("h2"); head.appendChild(mk("span", "", "🎶 Pick a song"));
+    const x = mk("button", "", "✕"); x.onclick = () => (panel.hidden = true); head.appendChild(x); panel.appendChild(head);
+
+    const form = mk("div", "sform");
+    const input = mk("input"); input.type = "search"; input.placeholder = "Search a song or paste a YouTube link"; input.value = q;
+    input.setAttribute("enterkeyhint", "search"); input.setAttribute("aria-label", "Search for a song");
+    input.onkeydown = e => { if (e.key === "Enter") search(input.value); };
+    const go = mk("button", "", "Search"); go.onclick = () => search(input.value);
+    form.append(input, go); panel.appendChild(form);
+
+    if (npText) {
+      const np = mk("div", "np"); np.appendChild(mk("span", "", "▶ " + npText));
+      const st = mk("button", "", "Stop"); st.onclick = () => { stopAll(); build(); };
+      if (kind === "yt" && !inPL("y", current) && !SONGS.some(s => s.id === current)) {
+        const id = current, plus = mk("button", "", "+ Add");
+        plus.onclick = () => {
+          addPL({k: "y", id, t: "YouTube song"}); build();
+          fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id)).then(r => r.json())
+            .then(d => { const it = playlist.find(x => x.k === "y" && x.id === id); if (it && d.title) { it.t = d.title; savePL(); build(); } }).catch(() => {});
+        };
+        np.appendChild(plus);
+      }
+      np.appendChild(st); panel.appendChild(np);
+    }
+    const pl = mk("div"); pl.id = "player"; pl.innerHTML = playerHTML; panel.appendChild(pl);
+
+    if (status) panel.appendChild(mk("p", "status", status));
+    results.forEach(r => {
+      const row = mk("div", "rrow");
+      const b = mk("button", "song vid" + (current === "p" + r.trackId ? " on" : ""));
+      const img = mk("img"); img.src = r.artworkUrl60 || ""; img.alt = ""; img.loading = "lazy";
+      const tx = mk("span"); tx.append(mk("b", "", r.trackName), mk("small", "", r.artistName));
+      b.append(img, tx); b.onclick = () => playPreview(r); row.appendChild(b);
+      const saved = inPL("p", r.trackId), add = mk("button", "plus" + (saved ? " on" : ""), saved ? "✓" : "+");
+      add.setAttribute("aria-label", "Add to my playlist");
+      add.onclick = () => { if (!saved) addPL({k: "p", trackId: r.trackId, trackName: r.trackName, artistName: r.artistName, previewUrl: r.previewUrl, artworkUrl60: r.artworkUrl60 || ""}); build(); };
+      row.appendChild(add);
+      const full = mk("a", "full", "Full song"); full.href = ytSearch(r.artistName, r.trackName); full.target = "_blank"; full.rel = "noopener";
+      row.appendChild(full); panel.appendChild(row);
+    });
+    if (results.length) {
+      const note = mk("p", "status", "Previews are 30 seconds. For the full song, tap Full song, copy its YouTube link, and paste it in the search box. Previews from "); 
+      const ap = mk("a", "", "Apple Music"); ap.href = results[0].trackViewUrl || "https://music.apple.com"; ap.target = "_blank"; ap.rel = "noopener";
+      note.appendChild(ap); panel.appendChild(note);
+    }
+
+    panel.appendChild(mk("h3", "", "My playlist"));
+    if (!playlist.length) panel.appendChild(mk("p", "status", "Tap + next to a song to add it here."));
+    playlist.forEach((it, i) => {
+      const row = mk("div", "rrow"), isY = it.k === "y";
+      const b = mk("button", "song vid" + (current === (isY ? it.id : "p" + it.trackId) ? " on" : ""));
+      const img = mk("img"); img.src = isY ? "https://i.ytimg.com/vi/" + it.id + "/mqdefault.jpg" : it.artworkUrl60; img.alt = ""; img.loading = "lazy";
+      const tx = mk("span"); tx.append(mk("b", "", isY ? it.t : it.trackName), mk("small", "", isY ? "Full song" : it.artistName + " · 30 sec"));
+      b.append(img, tx); b.onclick = () => (isY ? playVideo(it.id, it.t) : playPreview(it)); row.appendChild(b);
+      const del = mk("button", "plus", "✕"); del.setAttribute("aria-label", "Remove from playlist"); del.onclick = () => { removePL(i); build(); };
+      row.appendChild(del); panel.appendChild(row);
+    });
+    panel.appendChild(mk("h3", "", "Saved songs"));
+    const box = mk("button", "song" + (on ? " on" : ""));
+    box.innerHTML = "🎼 Music box<small>" + (on ? "Playing. Tap to stop" : "Soft tune made for you") + "</small>";
+    box.onclick = () => { if (on) stop(); else { stopAll(); start(); } build(); };
+    panel.appendChild(box);
+
+    SONGS.forEach((s, i) => {
+      const el = mk("button", "song vid" + (current === s.id ? " on" : "")); el.dataset.id = s.id;
+      const img = mk("img"); img.src = "https://i.ytimg.com/vi/" + s.id + "/mqdefault.jpg"; img.alt = ""; img.loading = "lazy";
+      const tx = mk("span"); tx.append(mk("b", "", s.t || names[s.id] || "Song " + (i + 1)), mk("small", "", s.a || ""));
+      el.append(img, tx); el.onclick = () => playVideo(s.id, s.t || names[s.id] || "Song " + (i + 1));
+      panel.appendChild(el);
+    });
+    fillNames();
+  }
+  btn.addEventListener("click", () => { build(); panel.hidden = !panel.hidden; });
+})();
+
+let shown = "", timers = [];
+
+function render() {
+  const now = today();
+  if (now.toISOString() === shown) return;
+  shown = now.toISOString();
+
+  const event = occasions(now)[0];
+  const view = event || {theme: "", icon: "💌", title: "Hi, " + C.her_name, message: C.normal};
+  document.body.className = view.theme;
+  scene(view.theme);
+  document.getElementById("icon").textContent = view.icon;
+  document.getElementById("title").textContent = event ? view.title + ", " + C.her_name + "!" : view.title;
+  document.getElementById("message").textContent = view.message;
+  document.getElementById("from").textContent = "Love, " + C.your_name;
+
+  for (let days = 1; days <= 366; days++) {
+    const later = new Date(now.getTime() + days * 86400000);
+    const found = occasions(later)[0];
+    if (found) {
+      const when = later.toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "UTC"});
+      document.getElementById("next").textContent =
+        found.title.replace("Happy ", "").replace("Merry ", "") + " is in " + days +
+        (days === 1 ? " day" : " days") + " (" + when + ")";
+      break;
+    }
+  }
+
+  document.querySelectorAll(".fall").forEach(e => e.remove());
+  const symbol = {christmas: "❄️", newyear: "✨", monthsary: "❤️"}[view.theme];
+  if (symbol) {
+    for (let i = 0; i < 25; i++) {
+      const s = document.createElement("span");
+      s.className = "fall";
+      s.textContent = symbol;
+      s.style.left = Math.random() * 95 + "vw";
+      s.style.animationDuration = 6 + Math.random() * 8 + "s";
+      s.style.animationDelay = -Math.random() * 10 + "s";
+      document.body.appendChild(s);
+    }
+  }
+}
+
+render();
+addEventListener("hashchange", render);
+setInterval(render, 60000);  // changes by itself after midnight
+
+// ===== Games =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), g = cv.getContext("2d"), W = 400, H = 460;
+  let mode = "sun", raf = 0, tapAim = null;
+
+  // --- Bow game ---
+  const bow = {x: 50, y: 230}, tgt = {x: 350, y: 230, v: 1.4};
+  let arrow = null, score = 0, msg = "", msgT = 0, aim = 0;
+  function pointer(e) {
+    const r = cv.getBoundingClientRect();
+    return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  }
+  function setAim(e) {
+    const p = pointer(e);
+    aim = Math.max(-1, Math.min(1, Math.atan2(p.y - bow.y, Math.max(p.x - bow.x, 20))));
+  }
+  cv.addEventListener("pointerdown", e => { if (mode === "space") { spaceDown(e); return; } if (mode === "heart") { heartTap(); return; } if (mode !== "bow") return; cv.setPointerCapture(e.pointerId); tapAim = true; setAim(e); });
+  cv.addEventListener("pointermove", e => { if (mode === "bow" && tapAim) setAim(e); });
+  cv.addEventListener("pointerup", e => {
+    if (mode !== "bow" || !tapAim) return;
+    tapAim = null;
+    if (!arrow) arrow = {x: bow.x, y: bow.y, vx: Math.cos(aim) * 13, vy: Math.sin(aim) * 13};
+  });
+  function stepBow() {
+    g.clearRect(0, 0, W, H);
+    tgt.y += tgt.v; if (tgt.y > 400 || tgt.y < 60) tgt.v *= -1;
+    // aim guide
+    g.strokeStyle = "#fff4"; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(bow.x, bow.y);
+    g.lineTo(bow.x + Math.cos(aim) * 260, bow.y + Math.sin(aim) * 260); g.stroke(); g.setLineDash([]);
+    // bow
+    g.save(); g.translate(bow.x, bow.y); g.rotate(aim);
+    g.strokeStyle = "#9ad66b"; g.lineWidth = 4; g.beginPath(); g.arc(-10, 0, 40, -1.1, 1.1); g.stroke();
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(-10 + 40 * Math.cos(-1.1), 40 * Math.sin(-1.1)); g.lineTo(-10 + 40 * Math.cos(1.1), 40 * Math.sin(1.1)); g.stroke();
+    g.restore();
+    // target
+    [28, 20, 12, 5].forEach((r, i) => { g.fillStyle = i % 2 ? "#fff" : "#e0452f"; g.beginPath(); g.arc(tgt.x, tgt.y, r, 0, 7); g.fill(); });
+    // arrow
+    if (arrow) {
+      arrow.x += arrow.vx; arrow.vy += 0.1; arrow.y += arrow.vy;
+      const a = Math.atan2(arrow.vy, arrow.vx);
+      g.strokeStyle = "#f7c948"; g.lineWidth = 3; g.beginPath();
+      g.moveTo(arrow.x - Math.cos(a) * 30, arrow.y - Math.sin(a) * 30); g.lineTo(arrow.x, arrow.y); g.stroke();
+      if (Math.hypot(arrow.x - tgt.x, arrow.y - tgt.y) < 28) { score++; msg = "Bullseye! 💘"; msgT = 60; arrow = null; $("score").textContent = "Hits: " + score; }
+      else if (arrow.x > W + 40 || arrow.y > H + 40 || arrow.y < -40) { arrow = null; msg = "Missed, try again"; msgT = 40; }
+    }
+    if (msgT > 0) { msgT--; g.fillStyle = "#fff"; g.font = "600 24px Nunito, sans-serif"; g.textAlign = "center"; g.fillText(msg, W / 2, 40); }
+  }
+
+  // --- Sunflower ---
+  const SEEDS = 1200; let t = 0, angle = 137.5;
+  const ease = x => 1 - Math.pow(1 - Math.min(1, x), 3);
+  function stepSun() {
+    g.clearRect(0, 0, W, H);
+    t += 1 / 60; if (t > 8) t = 0; const grow = ease(t / 4), a = angle * Math.PI / 180, s = 190 / Math.sqrt(SEEDS);
+    for (let i = 0; i < SEEDS; i++) {
+      const f = i / SEEDS, r = s * Math.sqrt(i) * grow, size = (1 + 1.8 * f) * Math.max(grow, .3);
+      g.fillStyle = "rgb(" + (170 + 85 * f | 0) + "," + (70 + 130 * f | 0) + ",20)";
+      g.beginPath(); g.arc(W / 2 + r * Math.cos(i * a), H / 2 + r * Math.sin(i * a), size, 0, 7); g.fill();
+    }
+  }
+
+
+  // --- Tulips: start blooming right away, then repeat with no pause ---
+  const TUL = [
+    {x: 70, h: 250, c: "#ff5c8a"}, {x: 150, h: 310, c: "#ffb703"}, {x: 230, h: 280, c: "#e63946"},
+    {x: 310, h: 330, c: "#c77dff"}, {x: 110, h: 190, c: "#ff8fab"}, {x: 280, h: 200, c: "#ff6b35"}
+  ];
+  function petal(rot, c, b) {
+    g.save(); g.rotate(rot * b); g.fillStyle = c; g.beginPath();
+    g.ellipse(0, -24, 12, 26, 0, 0, 7); g.fill(); g.restore();
+  }
+  function stepTul() {
+    g.clearRect(0, 0, W, H);
+    t += 1 / 60; if (t > 5) t = 0;           // 1s grow, 1.2s bloom, hold, repeat
+    const base = H - 30;
+    TUL.forEach((p, i) => {
+      const lt = Math.max(0, t - i * 0.08);
+      const grow = ease(lt / 1), b = ease((lt - 0.7) / 1.2), top = base - p.h * grow;
+      g.strokeStyle = "#4caf50"; g.lineWidth = 5; g.lineCap = "round";
+      g.beginPath(); g.moveTo(p.x, base); g.lineTo(p.x, top); g.stroke();
+      g.fillStyle = "#43a047";                    // leaves
+      [-1, 1].forEach(d => {
+        g.beginPath(); g.moveTo(p.x, base);
+        g.quadraticCurveTo(p.x + d * 40, base - p.h * 0.35 * grow, p.x + d * 10, base - p.h * 0.6 * grow);
+        g.quadraticCurveTo(p.x + d * 14, base - p.h * 0.25 * grow, p.x, base); g.fill();
+      });
+      g.save(); g.translate(p.x, top); g.scale(0.5 + 0.5 * grow, 0.5 + 0.5 * grow);
+      petal(-0.55, p.c, b); petal(0.55, p.c, b);
+      g.globalAlpha = 0.85; petal(0, p.c, 1); g.globalAlpha = 1;
+      g.restore();
+    });
+  }
+
+  // --- Flappy heart: tap to flap. When it hits something the heart cracks in two. ---
+  const PW = 56, GAP = 180, HX = 110;
+  const ZIG = [[0, -30], [6, -15], [-5, -3], [6, 10], [-3, 20], [0, 32]];
+  let HS = {}, best = 0;
+  try { best = +localStorage.getItem("heartbest") || 0; } catch (e) {}
+  function resetHeart() { HS = {s: "ready", y: H / 2, vy: 0, pipes: [], f: 0, score: 0, dead: 0}; }
+  resetHeart();
+  function heartTap() {
+    if (HS.s === "ready") { HS.s = "play"; HS.vy = -5; }
+    else if (HS.s === "play") HS.vy = -5;
+    else if (HS.s === "dead" && HS.dead > 45) resetHeart();
+  }
+  function heartPath(x, y, s) {
+    g.beginPath(); g.moveTo(x, y + s * 0.9);
+    g.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.9, y - s * 1.3, x, y - s * 0.45);
+    g.bezierCurveTo(x + s * 0.9, y - s * 1.3, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
+    g.closePath();
+  }
+  function paintHeart(x, y) {
+    heartPath(x, y, 19); g.fillStyle = "#ff3d6e"; g.fill();
+    g.fillStyle = "#ffffff66"; g.beginPath(); g.ellipse(x - 9, y - 9, 5, 3, -0.6, 0, 7); g.fill();
+  }
+  function die() {
+    HS.s = "dead"; HS.dead = 0;
+    if (HS.score > best) { best = HS.score; try { localStorage.setItem("heartbest", best); } catch (e) {} }
+  }
+  function half(side, dt) {            // one half of the cracked heart, falling away
+    const off = dt * 1.3 * side, fall = 0.5 * 0.32 * dt * dt, rot = dt * 0.025 * side;
+    g.save();
+    g.translate(HX + off, HS.y + fall); g.rotate(rot); g.translate(-HX, -HS.y);
+    g.beginPath(); g.moveTo(HX + side * 80, HS.y - 80);
+    ZIG.forEach(p => g.lineTo(HX + p[0], HS.y + p[1]));
+    g.lineTo(HX + side * 80, HS.y + 80); g.closePath(); g.clip();
+    paintHeart(HX, HS.y);
+    g.restore();
+  }
+  function stepHeart() {
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#3a1c4a"); sky.addColorStop(1, "#7a2a55");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (HS.s === "play") {
+      HS.f++; HS.vy = Math.min(HS.vy + 0.24, 5.5); HS.y += HS.vy;
+      if (HS.f % 115 === 1) HS.pipes.push({x: W + 10, gy: 120 + Math.random() * (H - 240), passed: false});
+      HS.pipes.forEach(p => (p.x -= 2));
+      HS.pipes = HS.pipes.filter(p => p.x > -PW - 10);
+      for (const p of HS.pipes) {
+        if (!p.passed && p.x + PW < HX) { p.passed = true; HS.score++; }
+        if (HX + 12 > p.x && HX - 12 < p.x + PW && (HS.y - 11 < p.gy - GAP / 2 || HS.y + 11 > p.gy + GAP / 2)) { die(); break; }
+      }
+      if (HS.s === "play" && (HS.y > H - 10 || HS.y < 10)) die();
+    } else if (HS.s === "ready") HS.y = H / 2 + Math.sin(performance.now() / 300) * 8;
+
+    HS.pipes.forEach(p => {            // pink pillars
+      g.fillStyle = "#ffb3c8";
+      g.fillRect(p.x, 0, PW, p.gy - GAP / 2); g.fillRect(p.x, p.gy + GAP / 2, PW, H);
+      g.fillStyle = "#ff8fab";
+      g.fillRect(p.x - 4, p.gy - GAP / 2 - 18, PW + 8, 18); g.fillRect(p.x - 4, p.gy + GAP / 2, PW + 8, 18);
+    });
+
+    if (HS.s === "dead") {
+      HS.dead++;
+      if (HS.dead < 14) {              // the crack appears first
+        paintHeart(HX, HS.y);
+        g.strokeStyle = "#2a0a1a"; g.lineWidth = 2.5; g.beginPath();
+        ZIG.forEach((p, i) => g[i ? "lineTo" : "moveTo"](HX + p[0], HS.y + p[1])); g.stroke();
+      } else { half(-1, HS.dead - 14); half(1, HS.dead - 14); }
+    } else {
+      g.save(); g.translate(HX, HS.y); g.rotate(Math.max(-0.5, Math.min(0.7, HS.vy * 0.07))); g.translate(-HX, -HS.y);
+      paintHeart(HX, HS.y); g.restore();
+    }
+
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "700 40px Fraunces, serif"; g.fillText(HS.score, W / 2, 56);
+    g.font = "600 15px Nunito, sans-serif"; g.fillStyle = "#ffffffbb"; g.fillText("Best: " + best, W / 2, 80);
+    if (HS.s === "ready") { g.font = "600 22px Nunito, sans-serif"; g.fillStyle = "#fff"; g.fillText("Tap to fly 💗", W / 2, H - 70); }
+    if (HS.s === "dead" && HS.dead > 25) {
+      g.fillStyle = "#fff"; g.font = "600 28px Fraunces, serif"; g.fillText("Your heart broke 💔", W / 2, H / 2 - 70);
+      if (HS.dead > 45) { g.font = "600 18px Nunito, sans-serif"; g.fillText("Tap to try again", W / 2, H / 2 - 38); }
+    }
+  }
+
+  // --- Dog vs Cats: 3 lives, power-ups from orange cats, big black cat boss with HP bar ---
+  const SP = {};
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // Each wave is harder: very easy, easy, normal, hard, very hard, extreme
+  const TIERS = ["VERY EASY", "EASY", "NORMAL", "HARD", "VERY HARD", "EXTREME"];
+  const lv = () => Math.min(Math.floor((SP.wave - 1) / 3), 5);   // level changes every 3 waves
+  const pick = a => a[lv()];
+  const NPG = [[999, 999], [5, 8], [4, 6], [2.5, 4.5], [2, 3.5], [1.5, 3]];   // seconds between cat-food throws
+  const SPG = [[3, 4.5], [2.5, 3.5], [2, 3], [1.5, 2.2], [1.2, 1.8], [1, 1.5]];
+  let spBest = 0;
+  try { spBest = +localStorage.getItem("spacebest") || 0; } catch (e) {}
+  function resetSpace() {
+    const stars = SP.stars || Array.from({length: 45}, () => ({x: rnd(0, W), y: rnd(0, H), v: rnd(20, 70), r: rnd(.6, 1.8)}));
+    Object.keys(SP).forEach(k => delete SP[k]);
+    Object.assign(SP, {s: "ready", x: W / 2, y: H - 70, tx: W / 2, ty: H - 70, touch: false, lives: 3, score: 0, wave: 1,
+      kills: 0, nextBoss: 8, shots: 1, shield: 0, laser: 0, inv: 0, fireT: 0, spawnT: .6, bullets: [], foes: [], eb: [],
+      ups: [], fx: [], boss: null, last: 0, over: 0, msg: "", msgT: 0, stars});
+  }
+  resetSpace();
+  function spacePoint(e) {
+    const p = pointer(e);
+    SP.tx = Math.max(16, Math.min(W - 16, p.x)); SP.ty = Math.max(H * .35, Math.min(H - 30, p.y - 55));
+  }
+  function spaceDown(e) {
+    cv.setPointerCapture(e.pointerId);
+    if (SP.s === "ready") SP.s = "play";
+    else if (SP.s === "over" && SP.over > 1) { resetSpace(); SP.s = "play"; }
+    SP.touch = true; spacePoint(e);
+  }
+  cv.addEventListener("pointermove", e => { if (mode === "space" && SP.touch) spacePoint(e); });
+  cv.addEventListener("pointerup", () => { SP.touch = false; });
+
+  function say(text) { SP.msg = text; SP.msgT = 2; }
+  function burst(x, y, c, n) {
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(40, 170); SP.fx.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(.3, .7), c}); }
+  }
+  function fireBullets() {
+    const P = [null, [[0, 0]], [[-8, 0], [8, 0]], [[0, 0], [-10, -95], [10, 95]],
+      [[-8, 0], [8, 0], [-14, -110], [14, 110]], [[0, 0], [-10, -70], [10, 70], [-16, -150], [16, 150]]];
+    P[SP.shots].forEach(p => SP.bullets.push({x: SP.x + p[0], y: SP.y - 16, vx: p[1], vy: -520}));
+  }
+  function aimShot(x, y, speed, k, off) {
+    const a = Math.atan2(SP.y - y, SP.x - x) + (off || 0);
+    SP.eb.push({x, y, k, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed});
+  }
+  function spawnFoe() {
+    if (SP.foes.length >= pick([5, 6, 8, 10, 12, 12])) return;
+    const sp = Math.random() < pick([.1, .14, .18, .22, .27, .32]), x = rnd(30, W - 30), hp = sp ? pick([2, 3, 4, 6, 8, 10]) : 1;
+    const gap = (sp ? SPG : NPG)[lv()], spd = pick([.5, .65, .8, 1, 1.15, 1.3]);
+    SP.foes.push({x, x0: x, y: -24, v: (sp ? rnd(45, 65) : rnd(65, 95)) * spd, r: sp ? 23 : 16, hp, max: hp, sp, ph: rnd(0, 6.28), sh: rnd(gap[0], gap[1]), hit: 0});
+  }
+  function spawnBoss() {
+    const base = pick([30, 50, 80, 120, 170, 230]);
+    const hp = base + ((SP.wave - 1) % 3) * Math.round(base * .15) + Math.max(0, SP.wave - 16) * 30;
+    SP.boss = {x: W / 2, y: -90, r: 50, hp, max: hp, t: 0, fire: 1.2, hit: 0};
+    say("BIG BLACK CAT!");
+  }
+  function drop(x, y, type) {
+    const r = Math.random();
+    SP.ups.push({x, y, type: type || (r < .5 ? "bullet" : r < .9 ? "shield" : "laser")});   // bark beam only 10%
+  }
+  function killFoe(f, reward) {
+    f.hp = 0; burst(f.x, f.y, f.sp ? "#ff9a3c" : "#ffffff", f.sp ? 18 : 10);
+    if (!reward) return;
+    SP.score += f.sp ? 50 : 10; SP.kills++;
+    if (f.sp) drop(f.x, f.y);
+  }
+  function hurt() {
+    if (SP.inv > 0 || SP.shield > 0 || SP.s !== "play") return;
+    SP.lives--; SP.inv = 1.8; SP.shots = Math.max(1, SP.shots - 1);
+    burst(SP.x, SP.y, "#6ff", 14);
+    if (SP.lives <= 0) {
+      SP.s = "over"; SP.over = 0;
+      if (SP.score > spBest) { spBest = SP.score; try { localStorage.setItem("spacebest", spBest); } catch (e) {} }
+    }
+  }
+  function collect(u) {
+    if (u.type === "bullet") { SP.shots = Math.min(5, SP.shots + 1); say(SP.shots === 5 ? "MAX BONES x5!" : "BONE +"); }
+    else if (u.type === "shield") { SP.shield = 10; say("SHIELD 10s"); }
+    else { SP.laser = 1.6; say("WOOF BEAM!"); }
+  }
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function updateSpace(dt) {
+    SP.stars.forEach(s => { s.y += s.v * dt; if (s.y > H) { s.y = 0; s.x = rnd(0, W); } });
+    SP.fx.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; });
+    SP.fx = SP.fx.filter(p => p.l > 0);
+    SP.msgT = Math.max(0, SP.msgT - dt);
+    if (SP.s === "over") { SP.over += dt; return; }
+    if (SP.s !== "play") return;
+
+    const k = Math.min(1, dt * 14);
+    SP.x += (SP.tx - SP.x) * k; SP.y += (SP.ty - SP.y) * k;
+    SP.inv = Math.max(0, SP.inv - dt); SP.shield = Math.max(0, SP.shield - dt); SP.laser = Math.max(0, SP.laser - dt);
+    SP.fireT -= dt; if (SP.fireT <= 0) { SP.fireT = .26; fireBullets(); }
+    SP.spawnT -= dt; if (SP.spawnT <= 0) { SP.spawnT = SP.boss ? 2.2 : pick([1.7, 1.35, 1.1, .9, .75, .6]); spawnFoe(); }
+    if (!SP.boss && SP.kills >= SP.nextBoss) spawnBoss();
+
+    SP.bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+    SP.bullets = SP.bullets.filter(b => b.y > -20 && b.x > -20 && b.x < W + 20);
+
+    for (const f of SP.foes) {
+      f.y += f.v * dt; f.x = f.x0 + Math.sin(f.ph + f.y * .02) * 30; f.hit = Math.max(0, f.hit - dt);
+      f.sh -= dt;
+      if (f.sh <= 0 && f.y > 0 && f.y < H * .55) {
+        const gap = (f.sp ? SPG : NPG)[lv()]; f.sh = rnd(gap[0], gap[1]);
+        aimShot(f.x, f.y, pick([110, 130, 150, 175, 200, 230]), "fish");
+      }
+    }
+    const beam = SP.laser > 0;
+    for (const f of SP.foes) {
+      if (f.hp <= 0) continue;
+      if (beam && f.y < SP.y && Math.abs(f.x - SP.x) < f.r + 18) { killFoe(f, true); continue; }
+      for (const b of SP.bullets) {
+        if (!b.dead && Math.hypot(b.x - f.x, b.y - f.y) < f.r + 5) { b.dead = true; f.hit = .08; if (--f.hp <= 0) { killFoe(f, true); break; } }
+      }
+      if (f.hp > 0 && dist(f, SP) < f.r + 10) { killFoe(f, false); hurt(); }
+    }
+    const B = SP.boss;
+    if (B) {
+      B.t += dt; B.hit = Math.max(0, B.hit - dt);
+      B.y += (95 - B.y) * Math.min(1, dt * 1.2);
+      B.x = W / 2 + Math.sin(B.t * pick([.5, .6, .75, .9, 1, 1.15])) * (W / 2 - 70);
+      B.fire -= dt;
+      if (B.fire <= 0 && B.y > 60) {
+        const rage = B.hp < B.max / 2 && lv() >= 3;
+        B.fire = pick([1.9, 1.55, 1.25, 1, .85, .7]) * (rage ? .8 : 1);
+        const fan = rage ? [-.6, -.3, 0, .3, .6] : lv() === 0 ? [0] : lv() === 1 ? [-.3, .3] : [-.38, 0, .38];
+        fan.forEach(o => aimShot(B.x, B.y + 30, pick([120, 140, 160, 185, 205, 230]), "claw", o));
+      }
+      for (const b of SP.bullets) if (!b.dead && Math.hypot(b.x - B.x, b.y - B.y) < B.r) { b.dead = true; B.hp--; B.hit = .08; }
+      if (beam && Math.abs(B.x - SP.x) < B.r + 18) { B.hp -= 20 * dt; B.hit = .05; }
+      if (dist(B, SP) < B.r + 8) hurt();
+      if (B.hp <= 0) {
+        burst(B.x, B.y, "#8a8aa8", 40); SP.score += 500; const before = lv(); SP.wave++; SP.nextBoss = SP.kills + pick([8, 10, 12, 14, 16, 18]);
+        drop(B.x, B.y, "shield"); say(lv() > before ? "LEVEL UP! " + TIERS[lv()] : "WAVE " + SP.wave + " · " + TIERS[lv()]); SP.boss = null;
+      }
+    }
+    SP.bullets = SP.bullets.filter(b => !b.dead);
+    SP.foes = SP.foes.filter(f => f.hp > 0 && f.y < H + 30);
+
+    SP.eb.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+    SP.eb = SP.eb.filter(b => {
+      if (beam && Math.abs(b.x - SP.x) < 20 && b.y < SP.y) return false;
+      if (Math.hypot(b.x - SP.x, b.y - SP.y) < 13) { hurt(); return false; }
+      return b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20;
+    });
+    SP.ups.forEach(u => (u.y += 85 * dt));
+    SP.ups = SP.ups.filter(u => { if (dist(u, SP) < 26) { collect(u); return false; } return u.y < H + 20; });
+  }
+
+  function catFace(x, y, r, fur, eye, stripe, flash) {
+    g.save(); g.translate(x, y);
+    g.fillStyle = fur; g.strokeStyle = "#7b7ba0"; g.lineWidth = 2;
+    [-1, 1].forEach(sd => {
+      g.beginPath(); g.moveTo(sd * r * .95, -r * .1); g.lineTo(sd * r * .75, -r * 1.05); g.lineTo(sd * r * .22, -r * .7); g.closePath(); g.fill(); g.stroke();
+    });
+    g.beginPath(); g.ellipse(0, 0, r, r * .88, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "#ffb3c8"; [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(sd * r * .8, -r * .3); g.lineTo(sd * r * .7, -r * .82); g.lineTo(sd * r * .42, -r * .6); g.closePath(); g.fill(); });
+    if (stripe) { g.strokeStyle = stripe; g.lineWidth = Math.max(2, r * .09); [-.3, 0, .3].forEach(o => { g.beginPath(); g.moveTo(o * r, -r * .84); g.lineTo(o * r, -r * .46); g.stroke(); }); }
+    [-1, 1].forEach(sd => {
+      g.fillStyle = eye; g.beginPath(); g.ellipse(sd * r * .4, -r * .08, r * .2, r * .25, 0, 0, 7); g.fill();
+      g.fillStyle = "#111"; g.fillRect(sd * r * .4 - r * .045, -r * .34, r * .09, r * .52);
+    });
+    g.fillStyle = "#ff8fab"; g.beginPath(); g.moveTo(-r * .11, r * .2); g.lineTo(r * .11, r * .2); g.lineTo(0, r * .33); g.fill();
+    g.strokeStyle = fur === "#ffffff" ? "#8a8aa0" : "#eee"; g.lineWidth = 1.3;
+    [-1, 1].forEach(sd => [0, .16].forEach(o => { g.beginPath(); g.moveTo(sd * r * .3, r * (.34 + o * .3)); g.lineTo(sd * r * 1.2, r * (.2 + o)); g.stroke(); }));
+    if (flash > 0) { g.globalAlpha = .75; g.fillStyle = "#fff"; g.beginPath(); g.ellipse(0, 0, r, r * .88, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+    g.restore();
+  }
+  function dogFace(x, y, r, bark) {
+    g.save(); g.translate(x, y);
+    g.fillStyle = "#6b3f1d";
+    [-1, 1].forEach(sd => { g.save(); g.translate(sd * r * .95, -r * .05); g.rotate(sd * .35); g.beginPath(); g.ellipse(0, 0, r * .36, r * .72, 0, 0, 7); g.fill(); g.restore(); });
+    g.fillStyle = "#c68642"; g.beginPath(); g.ellipse(0, 0, r * .92, r * .86, 0, 0, 7); g.fill();
+    g.fillStyle = "#f3d9b1"; g.beginPath(); g.ellipse(0, r * .34, r * .5, r * .4, 0, 0, 7); g.fill();
+    [-1, 1].forEach(sd => { g.fillStyle = "#fff"; g.beginPath(); g.arc(sd * r * .38, -r * .22, r * .17, 0, 7); g.fill(); g.fillStyle = "#222"; g.beginPath(); g.arc(sd * r * .38, -r * .2, r * .08, 0, 7); g.fill(); });
+    if (bark) { g.fillStyle = "#5a1a1a"; g.beginPath(); g.ellipse(0, r * .56, r * .24, r * .2, 0, 0, 7); g.fill(); g.fillStyle = "#ff6b81"; g.beginPath(); g.ellipse(0, r * .64, r * .13, r * .09, 0, 0, 7); g.fill(); }
+    g.fillStyle = "#222"; g.beginPath(); g.ellipse(0, r * .14, r * .19, r * .13, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  function bone(x, y, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = "#f6ead2";
+    g.fillRect(-7, -2, 14, 4);
+    [[-7, -3], [-7, 3], [7, -3], [7, 3]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 2.8, 0, 7); g.fill(); });
+    g.restore();
+  }
+  function fish(x, y, ang) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = "#5bc0ff";
+    g.beginPath(); g.ellipse(0, 0, 9, 5, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(-7, 0); g.lineTo(-15, -5); g.lineTo(-15, 5); g.closePath(); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(4, -1, 1.6, 0, 7); g.fill();
+    g.restore();
+  }
+  function claw(x, y, ang) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.lineCap = "round";
+    [[4, "#ff3b3b"], [1.6, "#ffd6d6"]].forEach(c => {
+      g.strokeStyle = c[1]; g.lineWidth = c[0];
+      [-9, 0, 9].forEach(o => { g.beginPath(); g.moveTo(-8, o - 5); g.quadraticCurveTo(8, o, -8, o + 5); g.stroke(); });
+    });
+    g.restore();
+  }
+  function drawSpace() {
+    const T = performance.now() / 1000;
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#080620"); bg.addColorStop(1, "#1d0f3d");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff9"; SP.stars.forEach(s => g.fillRect(s.x, s.y, s.r, s.r));
+
+    if (SP.laser > 0 && SP.s === "play") {           // the dog's bark: sound waves that clear the lane
+      g.fillStyle = "rgba(120,220,255,.16)"; g.fillRect(SP.x - 22, 0, 44, SP.y - 20);
+      for (let i = 0; i < 9; i++) {
+        const yy = SP.y - 30 - ((T * 520 + i * 55) % (SP.y - 30)), a = .3 + .6 * (yy / SP.y), rad = 24 + (SP.y - yy) * .02;
+        g.lineCap = "round";
+        g.strokeStyle = "rgba(80,200,255," + a + ")"; g.lineWidth = 9; g.beginPath(); g.arc(SP.x, yy, rad, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+        g.strokeStyle = "rgba(255,255,255," + a + ")"; g.lineWidth = 4; g.beginPath(); g.arc(SP.x, yy, rad, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+      }
+      g.fillStyle = "#fff"; g.font = "700 20px Fraunces, serif"; g.textAlign = "center"; g.fillText("WOOF!", SP.x, SP.y - 34 - Math.abs(Math.sin(T * 14)) * 6);
+    }
+    SP.foes.forEach(f => {
+      if (f.sp) {
+        catFace(f.x, f.y, f.r, "#ff9a3c", "#7bd36a", "#c4611a", f.hit);
+        g.fillStyle = "#ffffff30"; g.fillRect(f.x - 16, f.y - f.r - 9, 32, 4);
+        g.fillStyle = "#ffb347"; g.fillRect(f.x - 16, f.y - f.r - 9, 32 * f.hp / f.max, 4);
+      } else catFace(f.x, f.y, f.r, "#ffffff", "#4aa3ff", null, f.hit);
+    });
+    const B = SP.boss;
+    if (B) catFace(B.x, B.y, B.r, "#1b1b26", "#ffd400", null, B.hit);
+    SP.eb.forEach(b => { const a = Math.atan2(b.vy, b.vx); b.k === "claw" ? claw(b.x, b.y, a) : fish(b.x, b.y, a); });
+    SP.bullets.forEach(b => bone(b.x, b.y, T * 9));
+    SP.ups.forEach(u => {
+      const c = {bullet: "#ffd166", shield: "#4dd0ff", laser: "#ff4dc4"}[u.type];
+      g.fillStyle = c; g.beginPath(); g.arc(u.x, u.y, 13, 0, 7); g.fill();
+      g.fillStyle = "#1a0d30"; g.font = "700 15px Nunito, sans-serif"; g.textAlign = "center";
+      g.fillText({bullet: "+", shield: "S", laser: "W"}[u.type], u.x, u.y + 5);
+    });
+    SP.fx.forEach(p => { g.globalAlpha = Math.min(1, p.l * 2); g.fillStyle = p.c; g.fillRect(p.x, p.y, 3, 3); });
+    g.globalAlpha = 1;
+
+    if (SP.s !== "over" && (SP.inv <= 0 || Math.floor(T * 14) % 2)) dogFace(SP.x, SP.y, 17, SP.laser > 0);
+    if (SP.shield > 0 && (SP.shield > 2 || Math.floor(T * 8) % 2)) {
+      g.strokeStyle = "#4dd0ff"; g.lineWidth = 3; g.beginPath(); g.arc(SP.x, SP.y, 29, 0, 7); g.stroke();
+    }
+
+    g.textAlign = "left"; g.font = "700 20px Nunito, sans-serif"; g.fillStyle = "#ff5c8a"; g.fillText("♥".repeat(Math.max(0, SP.lives)), 12, 52);
+    g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(String(SP.score).padStart(6, "0"), W - 12, 52);
+    g.textAlign = "center"; g.font = "700 13px Nunito, sans-serif"; g.fillStyle = "#7ff"; g.fillText("WAVE " + SP.wave + " · " + TIERS[lv()], W / 2, 52);
+    let st = ""; if (SP.shield > 0) st += "🛡 " + Math.ceil(SP.shield) + "s  "; if (SP.shots > 1) st += "Bones x" + SP.shots;
+    g.textAlign = "left"; g.font = "600 13px Nunito, sans-serif"; g.fillStyle = "#ffd166"; g.fillText(st, 12, 72);
+    if (B) {                           // boss health bar at the top
+      g.fillStyle = "#ffffff22"; g.fillRect(14, 10, W - 28, 16);
+      g.fillStyle = "#ff3d6e"; g.fillRect(14, 10, (W - 28) * Math.max(0, B.hp) / B.max, 16);
+      g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 12px Nunito, sans-serif";
+      g.fillText("BIG CAT BOSS  " + Math.max(0, Math.ceil(B.hp)) + " / " + B.max, W / 2, 23);
+    }
+    g.textAlign = "center";
+    if (SP.msgT > 0) { g.font = "700 26px Fraunces, serif"; g.fillStyle = "#fff"; g.fillText(SP.msg, W / 2, H / 2 - 40); }
+    if (SP.s === "ready") {
+      g.fillStyle = "#fff"; g.font = "700 28px Fraunces, serif"; g.fillText("DOG vs CATS", W / 2, H / 2 - 50);
+      g.font = "600 16px Nunito, sans-serif"; g.fillText("Drag to move. Your dog throws bones by itself.", W / 2, H / 2 - 18);
+      g.fillText("3 lives. Tap to start.", W / 2, H / 2 + 6);
+    }
+    if (SP.s === "over") {
+      g.fillStyle = "#fff"; g.font = "700 30px Fraunces, serif"; g.fillText("Game Over 💔", W / 2, H / 2 - 50);
+      g.font = "600 18px Nunito, sans-serif"; g.fillText("Score " + SP.score + "   Best " + spBest, W / 2, H / 2 - 18);
+      if (SP.over > 1) g.fillText("Tap to play again", W / 2, H / 2 + 10);
+    }
+  }
+  function stepSpace() {
+    const now = performance.now(), dt = Math.min(.05, (now - (SP.last || now)) / 1000);
+    SP.last = now; updateSpace(dt); drawSpace();
+  }
+
+  function loop() { ({bow: stepBow, sun: stepSun, tul: stepTul, heart: stepHeart, space: stepSpace})[mode](); raf = requestAnimationFrame(loop); }
+  function setMode(m) {
+    mode = m; t = 0; if (m === "heart") resetHeart(); if (m === "space") resetSpace();
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.g === m));
+        $("score").hidden = m !== "bow";
+    $("hint").textContent = m === "bow" ? "Touch and drag to aim, lift to shoot." : m === "space" ? "Drag to move. Orange cats drop power-ups. 3 lives!" : m === "heart" ? "Tap to flap. Don’t let your heart break 💔" : m === "tul" ? "🌷 For you" : "🌻 For you";
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setMode(b.dataset.g)));
+  $("play").addEventListener("click", () => { $("arcade").hidden = false; setMode("sun"); cancelAnimationFrame(raf); loop(); });
+  $("close").addEventListener("click", () => { $("arcade").hidden = true; cancelAnimationFrame(raf); });
+})();
+</script>
+</body>
+</html>
